@@ -14,7 +14,7 @@ Es el port del firmware original de Arduino Mega (`reference/arduino/pid_motor.i
 | [`docs/LECCIONES.md`](docs/LECCIONES.md) | Modelo del motor, por qué las ganancias son las que son (polos por ingeniería inversa), qué bloques del hardware entran al modelo, alcance de las ganancias y trampas del port. |
 | [`docs/SPEC.md`](docs/SPEC.md) | Requisitos del port: hardware, pines, lazo de control a preservar, protocolo de consola, calibración, seguridad, pruebas y checklist de banco. |
 | [`docs/RIESGOS_MEJORAS.md`](docs/RIESGOS_MEJORAS.md) | Riesgos RI1–RI9, mejoras M1–M9 (indicando cuáles cambian las K), errores E1–E12 y lo que se conserva. |
-| [`docs/motor_fisica_matematica.html`](docs/motor_fisica_matematica.html) | Explicador interactivo (abrir en el navegador): del circuito equivalente a los polos, con tutorial, glosario de símbolos y simulación «PID + sensor real». |
+| [`docs/motor_fisica_matematica.html`](docs/motor_fisica_matematica.html) | Explicador interactivo (abrir en el navegador): del circuito equivalente a los polos, con tutorial, glosario de símbolos y simulación «PID + sensor real». Al final, una hoja de referencia (botón «Hoja de referencia», imprimible): componentes, mapa del código original, deuda técnica por origen y severidad, y pendientes. |
 | [`hardware/Esquematico PID motor STM32.pdf`](<hardware/Esquematico PID motor STM32.pdf>) | Esquemático rev. C, 2 hojas carta: hoja 1 NUCLEO + driver de potencia + motor; hoja 2 tacómetro, acondicionamiento y protección del ADC. En rojo, los cambios respecto al Mega. |
 | [`docs/MAPPING.md`](docs/MAPPING.md) | Cada elemento del `.ino` → dónde vive ahora y por qué; comportamientos preservados, diferencias deliberadas y estado de cada riesgo. |
 | [`docs/IOC_CONFIG.md`](docs/IOC_CONFIG.md) | Configuración de CubeMX (relojes, pines, timers, ADC, USART, NVIC) con su fuente de verificación. |
@@ -44,7 +44,7 @@ Es el port del firmware original de Arduino Mega (`reference/arduino/pid_motor.i
 │   ├── RIESGOS_MEJORAS.md        riesgos RI1–RI9, mejoras M1–M9, errores E1–E12
 │   ├── MAPPING.md                cada elemento del .ino → dónde vive en driver_pid/
 │   ├── IOC_CONFIG.md             configuración de CubeMX verificada
-│   └── motor_fisica_matematica.html   explicador interactivo
+│   └── motor_fisica_matematica.html   explicador interactivo + hoja de referencia
 └── hardware/
     └── Esquematico PID motor STM32.pdf   esquemático rev. C (2 hojas)
 ```

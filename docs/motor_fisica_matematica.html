@@ -64,6 +64,30 @@ aside .intro{font-size:13px;color:var(--text2);margin:0 0 12px}
 footer{font-size:12px;color:var(--muted);text-align:center;padding:0 20px 24px}
 @media (max-width:1150px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none}}
 @media (max-width:820px){header{position:static}main{grid-template-columns:1fr}.ctl input[type=range]{width:120px}}
+.jump{margin-left:auto;font-size:14px;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px}
+.jump:hover{background:var(--accentbg)}
+.ref{max-width:1500px;margin:0 auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:16px;scroll-margin-top:70px}
+.ref .rhead h2{font-size:20px;font-weight:600;margin:8px 0 4px}
+.ref .rhead p,.ref .rn{font-size:13.5px;color:var(--text2);margin:0 0 8px}
+.ref a{color:var(--accent)}
+.ref h3{font-size:15px;font-weight:600;margin:0 0 8px}
+.ref code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1px 4px;border-radius:4px;color:var(--text)}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.rt{border-collapse:collapse;font-size:13px;width:100%}
+.rt th{text-align:left;font-weight:600;color:var(--text);border-bottom:1px solid var(--border2);padding:5px 6px;background:var(--surface2)}
+.rt td{border-bottom:1px solid var(--border);padding:5px 6px;vertical-align:top;color:var(--text2)}
+.rt td:first-child{color:var(--text)}
+.dt td{color:var(--text2)}.dt td:nth-last-child(4){color:var(--text)}
+.rt td.og{font-weight:600;background:var(--surface2);white-space:nowrap}
+.rl{margin:0;padding-left:18px;font-size:13.5px;color:var(--text2)}
+.sev,.st{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.sev.a{background:#FCEBEB;color:#A32D2D}.sev.m{background:#FAEEDA;color:#854F0B}.sev.b{background:var(--surface2);color:var(--text2)}
+.st.ok{background:#E3F2E6;color:#2B6A37}.st.hw{background:#FAEEDA;color:#854F0B}.st.pe{background:var(--surface2);color:var(--text2)}
+.st code{background:transparent;padding:0}
+.verdict{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--accentbg);color:var(--accenttx);border-radius:0 8px 8px 0;font-size:14px}
+@media (prefers-color-scheme:dark){.sev.a{background:#501313;color:#F7C1C1}.sev.m,.st.hw{background:#412402;color:#FAC775}.st.ok{background:#173B1F;color:#A6DDB2}}
+@media (max-width:1150px){.rg{grid-template-columns:1fr}}
+@media print{header,.layout,footer{display:none}body{background:#fff;font-size:12px}.ref{padding:0;max-width:none}.card{break-inside:avoid;border-color:#ccc}.rg{grid-template-columns:1fr 1fr}.rt{font-size:11px}}
 </style>
 </head>
 <body>
@@ -73,6 +97,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:0 20px 24px}
   <div class="ctl"><span id="sll">Voltaje aplicado</span><input type="range" id="sl" min="0" max="26" step="1" value="26"><b id="slo">26 V</b></div>
   <div class="ctl"><button id="bPlay">Pausa</button><button id="bR">Repetir</button></div>
   <div class="ctl"><span>Tiempo</span><input type="range" id="tl" min="0" max="1000" step="1" value="0"><b id="tlo">0 ms</b></div>
+  <a class="jump" href="#ref">Hoja de referencia ↓</a>
 </header>
 
 <div class="layout">
@@ -126,6 +151,154 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:0 20px 24px}
   </div>
 </aside>
 </div>
+
+<section class="ref" id="ref">
+  <div class="rhead">
+    <h2>Hoja de referencia: componentes, código original y deuda técnica</h2>
+    <p>Resumen para consulta rápida. El detalle y las fuentes están en <a href="LECCIONES.md">LECCIONES.md</a>, <a href="MAPPING.md">MAPPING.md</a> y <a href="RIESGOS_MEJORAS.md">RIESGOS_MEJORAS.md</a>; los números de línea (L) se refieren a <code>reference/arduino/pid_motor.ino</code>.</p>
+  </div>
+
+  <div class="rg">
+    <div class="card">
+      <h3>1. Componentes clave</h3>
+      <table class="rt">
+        <tr><th>Componente</th><th>Qué hace</th><th>Dato clave</th></tr>
+        <tr><td>Motor M1</td><td>Planta a controlar</td><td>26 V, 222 rpm medidas; R = 6.3 Ω, L = 35 mH, K<sub>t</sub> = K<sub>e</sub> = 0.829. Asienta en ≈ 40 ms</td></tr>
+        <tr><td>Tacómetro G1 (por banda)</td><td>Voltaje proporcional a la velocidad</td><td>≈ 7.2 V a 222 rpm (estimado)</td></tr>
+        <tr><td>U1B, Sallen-Key</td><td>Filtra el rizo del tacómetro</td><td>f<sub>c</sub> ≈ 0.75 Hz. <b>Es el elemento más lento del lazo</b> (≈ 1 s)</td></tr>
+        <tr><td>U1A, inversor</td><td>Escala la señal</td><td>×(−0.5) → −3.6 V</td></tr>
+        <tr><td>U2B, inversor</td><td>Restablece el signo</td><td>×(−1) → +3.6 V. Verificar R9 (RI7)</td></tr>
+        <tr><td>R20 / R21 (solo STM32)</td><td>Adapta a un ADC de 3.3 V</td><td>22 kΩ / 10 kΩ → ≈ 1.13 V a 222 rpm</td></tr>
+        <tr><td>Microcontrolador</td><td>Mide, calcula el PI-D y genera el PWM</td><td>Periodo de control de 20 ms</td></tr>
+        <tr><td>Q2, 2N2222</td><td>Maneja la compuerta e <b>invierte</b> la señal</td><td>Pin en ALTO = motor apagado</td></tr>
+        <tr><td>R1 10 kΩ a 12 V</td><td>Sube la compuerta de Q1</td><td>Carga lenta: limita el PWM a ≤ 1–2 kHz</td></tr>
+        <tr><td>Q1, IRFZ44N</td><td>Interruptor low-side del motor</td><td>Ciclo de trabajo = mando / 26 V</td></tr>
+        <tr><td>D1, rueda libre</td><td>Descarga la inductancia al apagar Q1</td><td>Se agregó tras el sobrecalentamiento del MOSFET</td></tr>
+        <tr><td>R3 10 kΩ a 3.3 V (nueva)</td><td>Fija el pin en ALTO durante el reset</td><td>Pendiente de montar</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>2. Fórmulas y números que hay que tener a mano</h3>
+      <table class="rt">
+        <tr><td>Velocidad medida</td><td><code>rpm = max(0, V − V_CERO) · RPM_CAL / (V_CAL − V_CERO)</code></td></tr>
+        <tr><td>Unidades del PID</td><td><code>rad/s = rpm · 2π / 60</code> (1 rad/s ≈ 9.55 rpm)</td></tr>
+        <tr><td>Ley de control</td><td><code>u = KP·e + ∫KI·e dt − KD·dω<sub>f</sub>/dt</code>, con e en rad/s y u en volts</td></tr>
+        <tr><td>Derivada filtrada</td><td><code>d += dt/(τ<sub>d</sub> + dt) · (pendiente − d)</code>, τ<sub>d</sub> = 0.08 s</td></tr>
+        <tr><td>Saturación</td><td><code>u ∈ [0, min(V_MAX, V_FUENTE)] = [0, 24 V]</code></td></tr>
+        <tr><td>Volts a PWM</td><td><code>D = u / 26 V</code>; Mega: <code>analogWrite(255 − 255·D)</code>; STM32: <code>CCR = 1000·D</code> con polaridad LOW</td></tr>
+        <tr><td>Ganancias</td><td>KP = 0.0618 V/(rad/s) · KI = 1.3720 V/rad · KD = 0.0081 V·s²/rad. <b>Válidas solo para esta planta completa</b></td></tr>
+        <tr><td>Polos del PI-D</td><td>Ideal: −1.30, −86.2, −362.3. Con filtros: dominantes −2.29 ± 2.77j → ≈ 1.4 s sin sobrepaso</td></tr>
+      </table>
+      <table class="rt" style="margin-top:12px">
+        <tr><th></th><th>Arduino Mega</th><th>STM32F334R8</th></tr>
+        <tr><td>Periodo de control</td><td>≥ 20 ms medido con <code>millis()</code>; real 20–26 ms</td><td>20 ms fijos (TIM6)</td></tr>
+        <tr><td>PWM</td><td>8 bits, ≈ 490 Hz: 0.10 V por paso</td><td>1000 pasos, 1 kHz: 0.026 V por paso</td></tr>
+        <tr><td>ADC a 222 rpm</td><td>10 bits, 5 V: ≈ 750 cuentas</td><td>12 bits, 3.3 V con divisor: ≈ 1400 cuentas</td></tr>
+        <tr><td>Reporte por consola</td><td>Bloqueante (≈ 5 ms por línea)</td><td>No bloqueante</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="rg">
+    <div class="card">
+      <h3>3. Mapa del código original</h3>
+      <table class="rt">
+        <tr><th>Líneas</th><th>Qué hace</th><th>A qué poner atención</th></tr>
+        <tr><td>L7–20</td><td>Constantes: pines, calibración, fuente, ganancias, periodo</td><td>Los nombres no llevan unidad. El comentario de L17 ("probar solo P") es falso: KI y KD están activas. L13 ata el límite de la consola a la calibración</td></tr>
+        <tr><td>L22–26</td><td>Estado: 11 variables globales</td><td>El PID no se puede reutilizar ni probar aislado</td></tr>
+        <tr><td>L28–58</td><td><code>leerConsola()</code>: arma la línea hasta <code>\n</code> o <code>\r</code>, la convierte con <code>strtod</code> y valida 0 ≤ valor ≤ RPM_MAX</td><td><b>L41–44: con 0, paro inmediato</b> (integral a 0 y pin en ALTO, sin esperar al control). Estado oculto en variables <code>static</code></td></tr>
+        <tr><td>L62–65</td><td>Promedia 8 lecturas del ADC → volts → rpm</td><td>Escala <code>/1023</code>; el error se absorbe en la calibración</td></tr>
+        <tr><td>L68–70</td><td>rpm → rad/s; calcula el error</td><td>El PID trabaja en unidades físicas: por eso se pudo portar sin tocar las K</td></tr>
+        <tr><td>L73–75</td><td>Derivada de la medición, filtrada</td><td>Se actualiza <b>siempre</b>, aun con la referencia en 0</td></tr>
+        <tr><td>L77–92</td><td>PI-D, anti-windup por integración condicional, saturación</td><td>El orden de las operaciones importa; lo vigila el test de equivalencia</td></tr>
+        <tr><td>L95–96</td><td>Volts → PWM de 8 bits, invertido (<code>255 − pwm</code>)</td><td>La inversión del BJT vive en la lógica de control</td></tr>
+        <tr><td>L100–101</td><td>Pin en ALTO antes de declararlo salida</td><td>Correcto, pero no cubre el reset ni la programación: ahí el pin flota</td></tr>
+        <tr><td>L109–128</td><td><code>loop()</code>: consola → control si pasaron ≥ 20 ms → reporte cada 250 ms</td><td>El reporte bloquea ≈ 5 ms y retrasa el siguiente ciclo de control</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>4. Variables del original, con su unidad</h3>
+      <p class="rn"><code>driver_pid_clean/</code> conserva estos nombres; <code>driver_pid/</code> los traduce (equivalencias en MAPPING §1–2).</p>
+      <table class="rt">
+        <tr><th>Variable</th><th>Unidad</th><th>Significado</th></tr>
+        <tr><td><code>refRPM</code></td><td>rpm</td><td>Referencia recibida por la consola</td></tr>
+        <tr><td><code>voltaje</code></td><td>V</td><td>Salida del acondicionador (promedio de 8 lecturas)</td></tr>
+        <tr><td><code>rpm</code></td><td>rpm</td><td>Velocidad medida</td></tr>
+        <tr><td><code>errorRad</code></td><td>rad/s</td><td>Referencia − medición</td></tr>
+        <tr><td><code>omegaAnterior</code></td><td>rad/s</td><td>Medición del ciclo anterior</td></tr>
+        <tr><td><code>derivada</code></td><td>rad/s²</td><td>Derivada filtrada de la medición</td></tr>
+        <tr><td><code>integralV</code></td><td>V</td><td>Término integral acumulado</td></tr>
+        <tr><td><code>mandoLibre</code></td><td>V</td><td>Salida del PI-D antes de saturar</td></tr>
+        <tr><td><code>mandoV</code></td><td>V</td><td>Mando aplicado, en [0, 24]</td></tr>
+        <tr><td><code>pwmMotor</code></td><td>cuentas 0–255</td><td>Ciclo de trabajo <b>sin invertir</b></td></tr>
+        <tr><td><code>ultimoControl</code>, <code>ultimoReporte</code></td><td>ms</td><td>Marcas de tiempo de <code>millis()</code></td></tr>
+      </table>
+      <h3 style="margin-top:16px">Lo que el original hace bien</h3>
+      <ul class="rl">
+        <li>Derivada sobre la medición: no hay pico de voltaje al cambiar la referencia.</li>
+        <li>Derivada filtrada y KD pequeña: limita el ruido del tacómetro.</li>
+        <li>Anti-windup por integración condicional, acotado en ambos sentidos.</li>
+        <li>PID en unidades físicas (rad/s → V): las ganancias no dependen del micro.</li>
+        <li>Paro inmediato con referencia 0 y pin en ALTO antes de activarlo.</li>
+        <li>Consola robusta: CR+LF, líneas largas y basura después del número.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>5. Deuda técnica, por origen</h3>
+    <p class="rn">Severidad: <span class="sev a">Alta</span> puede dejar el motor sin control o dañar hardware. <span class="sev m">Media</span> degrada de forma medible el control, la operación o el mantenimiento. <span class="sev b">Baja</span> es latente o de estilo: hoy no cambia el comportamiento.</p>
+    <table class="rt dt">
+      <tr><th>Origen</th><th>Punto</th><th>Impacto concreto</th><th>Sev.</th><th>En el port</th></tr>
+      <tr><td rowspan="6" class="og">Plataforma (Arduino)</td><td>Periodo medido con <code>millis()</code> en un loop cooperativo</td><td>dt real entre 20 y ≈ 26 ms (hasta +30 %); el PID lo compensa porque usa el dt medido, pero la derivada ve ese ruido</td><td><span class="sev m">Media</span></td><td>Resuelto: TIM6</td></tr>
+      <tr><td><code>Serial.print</code> bloqueante</td><td>≈ 120 bytes por reporte con un buffer de 64: el loop se detiene ≈ 5 ms cada 250 ms. Es la causa principal del jitter</td><td><span class="sev m">Media</span></td><td>Resuelto</td></tr>
+      <tr><td><code>analogWrite</code> de 8 bits a ≈ 490 Hz</td><td>0.10 V por paso de mando</td><td><span class="sev b">Baja</span></td><td>Resuelto</td></tr>
+      <tr><td>ADC de 10 bits con escala <code>/1023</code></td><td>≈ 750 cuentas en todo el rango; el error de escala lo absorbe la calibración</td><td><span class="sev b">Baja</span></td><td>Resuelto</td></tr>
+      <tr><td><code>min</code>/<code>max</code>/<code>constrain</code> son macros</td><td>Doble evaluación de argumentos; hoy no causa errores</td><td><span class="sev b">Baja</span></td><td>Resuelto</td></tr>
+      <tr><td><code>unsigned int</code> de 16 bits en AVR</td><td>8 × 1023 cabe; con más de 64 muestras la suma desborda</td><td><span class="sev b">Baja</span></td><td>Resuelto</td></tr>
+      <tr><td rowspan="6" class="og">Código</td><td>Estado global, nombres sin unidad, números mágicos (0.08, 8, 250, 255)</td><td>Para cambiar o portar hay que deducir la unidad de cada variable</td><td><span class="sev m">Media</span></td><td>Resuelto en <code>driver_pid/</code></td></tr>
+      <tr><td>Sin forma de probar el control fuera del banco</td><td>El cálculo está mezclado con lecturas y escrituras de hardware; cada cambio cuesta tiempo de banco</td><td><span class="sev m">Media</span></td><td>Resuelto: tests de host</td></tr>
+      <tr><td><code>RPM_MAX = RPM_CAL</code> (L13)</td><td>Recalibrar cambia sin aviso el límite que acepta la consola</td><td><span class="sev m">Media</span></td><td>Resuelto</td></tr>
+      <tr><td>Inversión <code>255 − pwm</code> en la lógica (L43, L96)</td><td>Si cambia el driver o el pin y no se ajustan las dos líneas, un mando 0 deja el motor a tope</td><td><span class="sev m">Media</span></td><td>Resuelto: polaridad del timer</td></tr>
+      <tr><td>Comentario falso en L17</td><td>Induce a pensar que KI y KD están apagadas</td><td><span class="sev b">Baja</span></td><td>Resuelto</td></tr>
+      <tr><td>El paro inmediato no actualiza <code>mandoV</code></td><td>El reporte puede mostrar el mando anterior hasta 20 ms</td><td><span class="sev b">Baja</span></td><td>Se conserva</td></tr>
+      <tr><td rowspan="4" class="og">Seguridad</td><td>Sin detección de tacómetro perdido</td><td>Banda suelta → el error no baja → la integral llega a 24 V → motor sin control</td><td><span class="sev a">Alta</span></td><td>Detector solo en <code>driver_pid/</code></td></tr>
+      <tr><td>Pin PWM flotante en reset y programación</td><td>El BJT se corta → la compuerta sube a 12 V → motor a 26 V. Ocurre en cualquier micro</td><td><span class="sev a">Alta</span></td><td>R3: pendiente de hardware</td></tr>
+      <tr><td>Sin watchdog</td><td>Si el firmware se cuelga, el PWM se queda en el último ciclo de trabajo</td><td><span class="sev m">Media</span></td><td>Pendiente</td></tr>
+      <tr><td>Sin medición de corriente</td><td>No hay protección por sobrecorriente ni forma de usar la realimentación de estados</td><td><span class="sev m">Media</span></td><td>Pendiente</td></tr>
+      <tr><td rowspan="4" class="og">Diseño y modelado</td><td>El diseño por asignación de polos supuso que se podía medir la corriente</td><td>La K calculada no se podía implementar; las ganancias se obtuvieron a prueba y error</td><td><span class="sev m">Media</span></td><td>Explicado en LECCIONES §2</td></tr>
+      <tr><td>El modelo omitió el filtro del tacómetro</td><td>El polo que domina el lazo real no estaba en el modelo</td><td><span class="sev m">Media</span></td><td>Explicado; mejora M2</td></tr>
+      <tr><td>El reporte describe realimentación de estados, pero el código es un PI-D</td><td>Lo documentado no coincide con lo implementado</td><td><span class="sev m">Media</span></td><td>Corregido en el reporte completo</td></tr>
+      <tr><td>b y J salen de un solo punto de operación</td><td>≈ 10 % de error (el modelo predice 244 rpm; el banco midió 222)</td><td><span class="sev b">Baja</span></td><td>Pendiente: M6</td></tr>
+      <tr><td rowspan="2" class="og">Hardware</td><td>R9 no aparece en el diagrama de Proteus</td><td>Si R9 ≠ R10, cambia la ganancia de la medición y con ella la del lazo</td><td><span class="sev m">Media</span></td><td>Verificar en el armado</td></tr>
+      <tr><td>R1 de 10 kΩ carga lento la compuerta</td><td>Impide subir el PWM sin calentar el MOSFET</td><td><span class="sev b">Baja</span></td><td>Se respeta: 1 kHz</td></tr>
+    </table>
+    <div class="verdict">
+      <b>¿Fue la plataforma el problema?</b> En parte. De los 22 puntos, 6 se deben a Arduino, y ninguno es de severidad alta: explican el jitter del periodo y la resolución del PWM y del ADC. Los dos riesgos altos (tacómetro perdido y pin flotante en reset) y toda la deuda de diseño son independientes de la plataforma: se habrían repetido en un STM32 programado de la misma forma. A favor de Arduino: permitió iterar rápido en el banco, y de ahí salieron las ganancias que hoy se conservan sin cambios.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>6. Implementaciones que el original no contemplaba</h3>
+    <table class="rt">
+      <tr><th>Qué</th><th>Por qué importa</th><th>¿Cambia las K?</th><th>Estado</th></tr>
+      <tr><td>Detector de tacómetro perdido</td><td>Cubre el riesgo alto de la banda suelta</td><td>No</td><td><span class="st ok">Hecho en <code>driver_pid/</code></span></td></tr>
+      <tr><td>Comprobación de relojes al arrancar</td><td>Una regeneración de CubeMX puede dejar el PWM y el periodo a otra frecuencia</td><td>No</td><td><span class="st ok">Hecho en <code>driver_pid/</code></span></td></tr>
+      <tr><td>Tests de host y de equivalencia</td><td>Permiten cambiar código sin ir al banco</td><td>No</td><td><span class="st ok">Hecho</span></td></tr>
+      <tr><td>Pull-up R3 en el pin PWM</td><td>Motor apagado durante el reset y la programación</td><td>No</td><td><span class="st hw">Pendiente de hardware</span></td></tr>
+      <tr><td>Divisor R20/R21 en PA0</td><td>El ADC del STM32 es de 3.3 V</td><td>No (recalibrar)</td><td><span class="st hw">Pendiente de hardware</span></td></tr>
+      <tr><td>Recalibrar <code>V_ADC</code>, <code>V_CERO</code>, <code>V_CAL</code>, <code>RPM_CAL</code></td><td>Una calibración mala cambia la ganancia efectiva del lazo</td><td>Indirectamente</td><td><span class="st pe">Pendiente</span></td></tr>
+      <tr><td>Validación en banco del STM32</td><td>Nada del port se ha probado aún en el motor</td><td>No</td><td><span class="st pe">Pendiente</span></td></tr>
+      <tr><td>Watchdog (IWDG)</td><td>Un cuelgue reinicia el micro y R3 apaga el motor</td><td>No</td><td><span class="st pe">Pendiente</span></td></tr>
+      <tr><td>Registrar escalones en CSV e identificar el modelo</td><td>Corrige el ≈ 10 % de error de b y J</td><td>No</td><td><span class="st pe">Pendiente</span></td></tr>
+      <tr><td>VREFINT para medir el VDDA real</td><td>El ADC deja de suponer 3.3 V exactos</td><td>No</td><td><span class="st pe">Pendiente</span></td></tr>
+      <tr><td>Medición de corriente</td><td>Protección por sobrecorriente; habilita la realimentación de estados</td><td>Sí, si se usa en el control</td><td><span class="st pe">Pendiente</span></td></tr>
+      <tr><td>Encoder, o filtro del tacómetro a 5–10 Hz</td><td>Quita el elemento más lento del lazo</td><td><b>Sí</b>: hay que volver a sintonizar</td><td><span class="st pe">Pendiente</span></td></tr>
+    </table>
+  </div>
+</section>
 <footer>Valores de los parámetros, símbolos y ecuaciones: pestaña Glosario de la barra lateral. Modelo promedio del PWM con transistores y amplificadores operacionales ideales.</footer>
 
 <script>

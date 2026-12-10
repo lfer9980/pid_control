@@ -51,6 +51,7 @@ Nada de lo siguiente se ha probado todavía en el banco: la verificación está 
   - rechazo del hexadecimal;
   - trampas encontradas durante el port: relojes por defecto de la NUCLEO, preload del CCR, `strtof` de newlib, overrun de la UART y debugger detenido.
 
+- `docs/motor_fisica_matematica.html`: sección "Hoja de referencia" con los componentes clave, el mapa del código original línea por línea, sus variables con unidad, la deuda técnica clasificada por origen y severidad (22 puntos), lo que el original hace bien y las implementaciones pendientes.
 - `docs/Sistema de control proyecto 2 (completo).docx`: el reporte completo, con resumen, abstract, secciones III (implementación), IV (resultados) y referencias, y correcciones en el cálculo por asignación de polos (comentadas en el documento). La sección de mediciones en banco queda con huecos marcados en amarillo. El docx original no se modificó.
 
 ### Cambiado respecto a la rev. B del esquemático
