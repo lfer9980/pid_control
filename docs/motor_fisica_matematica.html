@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor DC: de la física a la matemática</title>
+<style>
+:root{--bg:#f7f6f2;--surface:#ffffff;--surface2:#f1efe8;--text:#1f1e1d;--text2:#5f5e5a;--muted:#8a8984;--border:rgba(0,0,0,.10);--border2:rgba(0,0,0,.22);--accent:#185FA5;--accentbg:#E6F1FB;--accenttx:#0C447C;
+--cw:#7F77DD;--ci:#D85A30;--ca:#BA7517;--cg:#888780;--radius:8px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--surface:#232322;--surface2:#2c2c2a;--text:#ecebe7;--text2:#b4b2a9;--muted:#888780;--border:rgba(255,255,255,.10);--border2:rgba(255,255,255,.25);--accent:#85B7EB;--accentbg:#0C447C;--accenttx:#E6F1FB}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+header h1{font-size:18px;font-weight:600;margin:0 12px 0 0}
+button{font:inherit;font-size:14px;padding:6px 12px;border-radius:var(--radius);border:1px solid var(--border2);background:transparent;color:var(--text);cursor:pointer}
+button:hover{background:var(--surface2)}
+button.on{background:var(--accentbg);color:var(--accenttx);border-color:var(--accent)}
+.ctl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2)}
+.ctl input[type=range]{width:180px}
+.ctl b{color:var(--text);font-weight:600;min-width:64px;display:inline-block}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:20px;max-width:1500px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-content:start}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;transition:box-shadow .2s,border-color .2s}
+.card.hl{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentbg)}
+.card h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.card p.cp{font-size:13px;color:var(--text2);margin:8px 0 0}
+.br{display:grid;grid-template-columns:100px minmax(0,1fr) 80px;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin:6px 0}
+.tk{position:relative;height:12px;background:var(--surface2);border-radius:3px;border:1px solid var(--border)}
+.fl{position:absolute;top:0;height:100%;border-radius:2px}
+.md{position:absolute;left:50%;top:-3px;width:1px;height:18px;background:var(--border2)}
+.vv{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.mx{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto;margin:0}
+canvas{width:100%;display:block}
+.stack{display:flex;flex-direction:column;gap:16px}
+aside{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;align-self:start;position:sticky;top:78px;max-height:calc(100vh - 98px);overflow-y:auto}
+aside h2{font-size:16px;font-weight:600;margin:0 0 4px}
+aside .intro{font-size:13px;color:var(--text2);margin:0 0 12px}
+.step{border-top:1px solid var(--border);padding:12px 0}
+.step h3{font-size:14px;font-weight:600;margin:0 0 6px;display:flex;gap:8px;align-items:baseline}
+.step h3 .n{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--surface2);font-size:12px;color:var(--text2)}
+.step.act h3 .n{background:var(--accent);color:var(--surface)}
+.step p,.step li{font-size:13.5px;color:var(--text2);margin:0 0 6px}
+.step ul{padding-left:18px;margin:0 0 6px}
+.step code{font-family:var(--mono);font-size:12.5px;background:var(--surface2);padding:1px 4px;border-radius:4px;color:var(--text)}
+.step table{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px;width:100%}
+.step td,.step th{border-bottom:1px solid var(--border);padding:3px 4px;text-align:left;color:var(--text2)}
+.step th{color:var(--text);font-weight:600}
+.step button{font-size:13px;padding:4px 10px}
+.tabs{display:flex;gap:8px;margin:0 0 12px}
+.chr{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:2px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--border);font-size:13px}
+.chr:first-child{border-top:none}
+.chr b{font-weight:600;color:var(--text)}
+.chr span.d{display:block;color:var(--text2);font-size:12.5px}
+.chr .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
+.chr.ctl{background:var(--accentbg);border-radius:6px;padding:6px 8px}
+.gs h3{font-size:14px;font-weight:600;margin:14px 0 4px}
+.gt{border-collapse:collapse;font-size:12.5px;width:100%;margin:0 0 6px}
+.gt td{border-bottom:1px solid var(--border);padding:4px 4px;vertical-align:top;color:var(--text2)}
+.gt td:first-child{color:var(--text);font-weight:600;white-space:nowrap;padding-right:8px}
+.gt td:last-child{white-space:nowrap;text-align:right}
+.eq{border-bottom:1px solid var(--border);padding:6px 0}
+.eq code{font-family:var(--mono);font-size:12.5px;color:var(--text);display:block;white-space:pre-wrap}
+.eq p{font-size:12.5px;color:var(--text2);margin:3px 0 0}
+footer{font-size:12px;color:var(--muted);text-align:center;padding:0 20px 24px}
+@media (max-width:1150px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none}}
+@media (max-width:820px){header{position:static}main{grid-template-columns:1fr}.ctl input[type=range]{width:120px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Motor DC: de la física a la matemática</h1>
+  <div class="ctl"><button id="bN" class="on">Natural</button><button id="bP">PID (sensor ideal)</button><button id="bF">PID + sensor real</button></div>
+  <div class="ctl"><span id="sll">Voltaje aplicado</span><input type="range" id="sl" min="0" max="26" step="1" value="26"><b id="slo">26 V</b></div>
+  <div class="ctl"><button id="bPlay">Pausa</button><button id="bR">Repetir</button></div>
+  <div class="ctl"><span>Tiempo</span><input type="range" id="tl" min="0" max="1000" step="1" value="0"><b id="tlo">0 ms</b></div>
+</header>
+
+<div class="layout">
+<main>
+  <div class="stack">
+    <div class="card" id="cCirc">
+      <h2>Circuito equivalente del motor</h2>
+      <svg viewBox="0 0 380 172" width="100%" role="img" aria-label="Circuito equivalente del motor: fuente, resistencia, inductancia y rotor">
+        <path id="wr" d="M45 77 V40 H95 M140 40 H175 M235 40 H300 V61 M300 129 V150 H45 V113" fill="none" stroke="var(--text2)" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="45" cy="95" r="18" fill="none" stroke="var(--text2)" stroke-width="1.5"/>
+        <text x="45" y="91" text-anchor="middle" style="fill:var(--text);font-size:13px">+</text>
+        <text x="45" y="106" text-anchor="middle" style="fill:var(--text);font-size:13px">−</text>
+        <rect x="95" y="34" width="45" height="12" rx="2" fill="none" stroke="var(--text2)" stroke-width="1.5"/>
+        <path d="M175 40 a7.5 7.5 0 0 1 15 0 a7.5 7.5 0 0 1 15 0 a7.5 7.5 0 0 1 15 0 a7.5 7.5 0 0 1 15 0" fill="none" stroke="var(--text2)" stroke-width="1.5"/>
+        <polygon id="ar" points="152,35 160,40 152,45" fill="#D85A30" opacity="0"/>
+        <circle cx="300" cy="95" r="34" fill="none" stroke="var(--text2)" stroke-width="1.5"/>
+        <g id="rot"><circle cx="300" cy="95" r="24" fill="var(--surface2)" stroke="#7F77DD" stroke-width="1.5"/><line x1="300" y1="71" x2="300" y2="119" stroke="#7F77DD" stroke-width="1.5"/><line x1="276" y1="95" x2="324" y2="95" stroke="#7F77DD" stroke-width="1.5"/><circle cx="300" cy="75" r="3.5" fill="#7F77DD"/></g>
+        <text x="117" y="62" text-anchor="middle" style="fill:var(--text2);font-size:12px">R = 6.3 Ω</text>
+        <text x="205" y="62" text-anchor="middle" style="fill:var(--text2);font-size:12px">L = 35 mH</text>
+        <text id="tV" x="72" y="90" style="fill:var(--text);font-size:12px">V = 0 V</text>
+        <text id="tI" x="72" y="108" style="fill:#D85A30;font-size:12px">i = 0 A</text>
+        <text x="205" y="92" text-anchor="middle" style="fill:var(--text2);font-size:12px">fem = Ke·ω</text>
+        <text id="tE" x="205" y="108" text-anchor="middle" style="fill:#7F77DD;font-size:12px">0 V</text>
+        <text id="tW" x="300" y="166" text-anchor="middle" style="fill:#7F77DD;font-size:12px">ω = 0 rad/s</text>
+        <text x="150" y="166" text-anchor="middle" style="fill:var(--text2);font-size:12px">rotor: inercia J, fricción b</text>
+      </svg>
+      <p class="cp" id="tt"></p>
+    </div>
+    <div class="card" id="cKir"><h2>Kirchhoff: V = R·i + L·di/dt + Ke·ω</h2><div id="bv"></div></div>
+    <div class="card" id="cNew"><h2>Newton: J·dω/dt = Kt·i − b·ω</h2><div id="bt"></div></div>
+    <div class="card" id="cMat"><h2>Las mismas dos ecuaciones como matriz</h2><p class="mx" id="mx"></p></div>
+  </div>
+  <div class="stack">
+    <div class="card" id="cPP"><h2>Plano de fases (ω, i)</h2><canvas id="pp" style="height:320px"></canvas><p class="cp" id="ppc"></p></div>
+    <div class="card" id="cTP"><h2>Respuesta en el tiempo</h2><canvas id="tp" style="height:180px"></canvas>
+      <p class="cp"><span style="color:#7F77DD">━</span> velocidad (rpm, eje izquierdo) &nbsp; <span style="color:#D85A30">━</span> corriente (A, eje derecho) &nbsp; <span style="color:#7F77DD">┅</span> velocidad medida (tras el filtro) &nbsp; <span style="color:#888780">┅</span> referencia</p></div>
+    <div class="card" id="cPol"><h2>Qué dicen los polos</h2><p class="cp" id="pl" style="margin:0"></p></div>
+    <div class="card" id="cCh"><h2>Cadena de señal: driver y amplificadores</h2><div id="chain"></div><p class="cp" id="chn"></p></div>
+  </div>
+</main>
+
+<aside>
+  <div class="tabs"><button id="tbT" class="on">Tutorial</button><button id="tbG">Glosario</button></div>
+  <div id="paneT">
+    <p class="intro">Sigue los pasos en orden. El botón de cada paso configura el diagrama y resalta el panel del que habla. Usa <b>Pausa</b> y la barra de <b>Tiempo</b> para congelar y recorrer cualquier instante.</p>
+    <div id="steps"></div>
+  </div>
+  <div id="paneG" hidden>
+    <p class="intro">Qué significa cada símbolo, en qué unidades está y cuánto vale en este motor. Al final, cada ecuación "leída en voz alta".</p>
+    <div id="glos"></div>
+  </div>
+</aside>
+</div>
+<footer>Valores de los parámetros, símbolos y ecuaciones: pestaña Glosario de la barra lateral. Modelo promedio del PWM con transistores y amplificadores operacionales ideales.</footer>
+
+<script>
+const R=6.3,L=0.035,Kt=0.829,Ke=0.829,b=0.02465,J=8.0241e-4,KP=0.0618,KI=1.372,KD=0.0081,TS=0.02,TAU=0.08,VMAX=24,ANIM=7000;
+const CW='#7F77DD',CI='#D85A30',CA='#BA7517',CG='#888780';
+let mode='nat',D=null,p=0,playing=true,last=0,raf=0,lastK=0;
+const $=id=>document.getElementById(id);
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const STEPS=[
+{t:'Qué estás viendo',tg:'cCirc',a:{m:'nat',v:26},h:`<p>El motor se describe con solo <b>dos números</b> en cada instante: qué tan rápido gira (ω, en rad/s) y cuánta corriente pasa por su bobina (i, en A). A ese par se le llama <b>estado</b>.</p><p>El circuito muestra el modelo eléctrico equivalente: una fuente V, la resistencia R y la inductancia L del devanado, y el rotor, que al girar genera un voltaje en contra (fem = Ke·ω).</p><p>En modo natural se aplica un escalón de voltaje y nadie corrige nada. Todo pasa en ~0.1 s, así que se ve en cámara lenta.</p>`},
+{t:'Balance de voltaje (Kirchhoff)',tg:'cKir',a:{m:'nat',v:26},h:`<p>Las tres barras siempre suman V. Observa cómo cambia <b>quién se queda con el voltaje</b>:</p><ul><li>Al arrancar, todo se va a <code>L·di/dt</code>: la bobina se opone a que la corriente cambie.</li><li>Después la corriente crece y <code>R·i</code> se lleva una parte.</li><li>Al final casi todo es <code>Ke·ω</code>: el motor, girando, genera su propio voltaje en contra. Por eso la corriente baja aunque el voltaje siga aplicado.</li></ul>`},
+{t:'Balance de par (Newton)',tg:'cNew',a:{m:'nat',v:26},h:`<p>El par de la corriente (<code>Kt·i</code>) menos la fricción (<code>b·ω</code>) es lo que acelera el rotor (<code>J·dω/dt</code>).</p><p>Al inicio casi todo el par se va a acelerar; al final la aceleración es cero y solo queda el par justo para vencer la fricción. Ese es el <b>equilibrio</b>.</p>`},
+{t:'La matriz A',tg:'cMat',a:{m:'nat',v:26},h:`<p>Si divides la ecuación de Newton entre J y la de Kirchhoff entre L, y las acomodas, obtienes <code>ẋ = A·x + B·V</code>. La matriz no agrega nada nuevo: <b>son las mismas dos ecuaciones</b>.</p><table><tr><th>Entrada</th><th>Física</th></tr><tr><td>−b/J = −30.7</td><td>la fricción frena</td></tr><tr><td>Kt/J = 1033</td><td>la corriente acelera</td></tr><tr><td>−Ke/L = −23.7</td><td>la fem se opone a la corriente</td></tr><tr><td>−R/L = −180</td><td>la resistencia apaga la corriente</td></tr><tr><td>B = 1/L = 28.6</td><td>el voltaje solo entra por la corriente</td></tr></table><p>Pausa en cualquier instante y verás que el resultado de cada fila es el que mueve a ω y a i en ese momento.</p>`},
+{t:'Plano de fases',tg:'cPP',a:{m:'nat',v:26},h:`<p>Cada punto del plano es un estado posible (ω, i). En cada punto la matriz A dice hacia dónde se moverá el estado: eso son las <b>flechas</b>.</p><p>La trayectoria morada no "decide" nada: solo sigue las flechas desde el reposo hasta el equilibrio (el círculo). Como las flechas giran alrededor del equilibrio, la trayectoria sale en <b>espiral</b>.</p>`},
+{t:'Los polos',tg:'cPol',a:{m:'nat',v:26},h:`<p>Los polos son los eigenvalores de A: −105.4 ± 137.5j.</p><ul><li><b>Parte real</b> (−105): qué tan rápido se disipa la energía en R y en la fricción. τ = 1/105 ≈ 9.5 ms.</li><li><b>Parte imaginaria</b> (137 rad/s ≈ 22 Hz): la energía va y viene entre la bobina (½·L·i²) y la inercia (½·J·ω²), como en un circuito LC.</li></ul><p>Eléctricamente, la inercia equivale a un capacitor de J/Kt² ≈ 1168 µF y la fricción a una resistencia de Kt²/b ≈ 27.9 Ω en paralelo: el motor es un RLC.</p>`},
+{t:'Experimento: la linealidad',tg:'cTP',a:{m:'nat',v:13},h:`<p>Ahora el voltaje es la mitad (13 V). Compara con 26 V: la velocidad final y la corriente son la mitad, pero <b>la forma y los tiempos son idénticos</b>.</p><p>Eso es lo que significa que el sistema sea lineal: los polos (la forma de la respuesta) no dependen de cuánto voltaje apliques. Solo dependen de R, L, J, b y Kt.</p>`},
+{t:'Con PID (sensor ideal): comportamiento deseado',tg:'cPP',a:{m:'pid',v:150},h:`<p>Ahora la entrada ya no es un voltaje fijo: el PID calcula V cada 20 ms a partir del error de velocidad. Como V depende del estado, el sistema completo tiene una matriz distinta, y por lo tanto <b>polos distintos</b>.</p><p>Fíjate en el plano de fases: la espiral desapareció. La trayectoria avanza casi en línea recta hacia la referencia.</p>`},
+{t:'Polos con PID',tg:'cPol',a:{m:'pid',v:150},h:`<p>Con el PID los polos quedan en −1.30, −86.2 y −362.3: todos reales, así que ya no hay oscilación.</p><p>El tercer polo aparece porque la integral del error es un estado más. El dominante (−1.30, τ ≈ 0.77 s) es mucho <b>más lento</b> que el natural, y eso es intencional: el objetivo no es velocidad sino <b>exactitud</b> (error cero) y <b>robustez</b> (mantener las rpm aunque cambie la carga o la fuente).</p>`},
+{t:'Experimento: el tope del mando',tg:'cKir',a:{m:'pid',v:220},h:`<p>A 220 rpm el mando final necesita ~23.4 V, apenas abajo del tope de 24 V. Mira la barra de V en Kirchhoff y compara la respuesta en el tiempo contra 150 rpm: la curva tiene <b>la misma forma</b>, solo más grande. Mientras nada se sature, el sistema sigue siendo lineal.</p><p>Si pidieras más de ~226 rpm, el mando se quedaría pegado en 24 V y el motor nunca llegaría: la integral seguiría creciendo sin límite. Para eso está el anti-windup del código: deja de integrar cuando el mando ya está en el tope.</p>`},
+{t:'El driver: de volts a pulsos',tg:'cCh',a:{m:'pid',v:150},h:`<p>El PID calcula un voltaje, pero el micro solo puede encender o apagar un pin. El PWM lo traduce a <b>ciclo útil</b>: <code>D = V / 26 V</code>. El 2N2222 invierte la señal y el IRFZ44N conecta el motor a 26 V durante esa fracción de cada periodo.</p><p>¿Por qué no aparece en las ecuaciones? Porque, para el motor, el driver es solo un <b>interruptor rápido</b>:</p><ul><li>Los transistores conmutan en microsegundos, miles de veces más rápido que la dinámica del motor.</li><li>El periodo del PWM (1 ms) es más corto que la constante eléctrica L/R ≈ 5.6 ms, así que la bobina suaviza los pulsos y el motor responde al <b>promedio</b>.</li></ul><p>Resultado: el driver es una ganancia fija (26 V × D), y el código la deshace al dividir entre 26. Por eso en las ecuaciones solo aparece V. Lo que sí deja es un pequeño rizo de corriente a 1 kHz, que este modelo promedio no muestra.</p>`},
+{t:'Los amplificadores del tacómetro',tg:'cCh',a:{m:'nat',v:26},h:`<p>La cadena de medición tiene dos tipos de bloques:</p><ul><li><b>Ganancias fijas</b>: el tacómetro (volts por rad/s), los dos inversores (×−0.5 y ×−1), el divisor y el ADC. Solo multiplican. La calibración (<code>V_ZERO</code>, <code>V_CAL</code>) deshace todas esas multiplicaciones, así que para el control es como si no existieran.</li><li><b>El filtro Sallen-Key</b>: este sí tiene dinámica, con dos polos propios en ≈ −3.3 ± 3.3j (fc ≈ 0.75 Hz). No cambia <i>cuánto</i> vale la señal, sino <i>cuándo</i> llega.</li></ul><p>Míralo en modo natural: el motor llega a su velocidad en ~40 ms, pero la velocidad medida casi no se ha movido. El filtro tarda ~1 s en enterarse.</p>`},
+{t:'Lazo completo: el PID ve el filtro',tg:'cTP',a:{m:'full',v:150},h:`<p>Ahora el PID usa la velocidad <b>medida</b>, como en el banco. Compara la línea sólida (real) con la punteada (medida): la medida va atrasada, y el PID corrige con información vieja.</p><p>El resultado sorprende: la velocidad real llega <b>antes</b> que con el sensor ideal (~1.4 s contra ~3 s). Mientras la medición va atrasada, el error parece más grande de lo que es, y la integral acumula de más y empuja más fuerte.</p><p>Los polos lo confirman: los dominantes pasan a −2.29 ± 2.77j (ζ ≈ 0.64), más rápidos pero complejos. Aquí casi no hay sobrepaso, pero con más Ki o con un filtro más lento ese empuje extra se convierte en sobrepaso y oscilación. Los polos del motor casi no se mueven: el PID ya no "ve" el motor directamente, ve el filtro.</p><p>Esto explica por qué las ganancias se encontraron a prueba y error: el modelo con el que se diseñó no tenía este filtro.</p>`},
+{t:'Límites de este modelo',tg:'cTP',a:{m:'full',v:150},h:`<ul><li>El PWM se modela como su voltaje promedio: no se ve el rizo de 1 kHz.</li><li>Los transistores son interruptores ideales: sin caída de voltaje en Q1 ni retardo de compuerta.</li><li>Los amplificadores operacionales son ideales: sin saturación, offset ni límite de slew rate.</li><li>Con PID, la corriente no puede invertirse (diodo freewheeling): se limita a i ≥ 0.</li><li>La constante del tacómetro (≈ 0.31 V por rad/s) se estimó de <code>V_CAL</code> = 3.6 V a 222 rpm y la ganancia +0.5 de los inversores.</li><li>Los parámetros del motor tienen ~10 % de incertidumbre (el modelo predice 244 rpm a 26 V; el banco midió 222).</li></ul><p>Detalle en <code>docs/LECCIONES.md</code> y <code>docs/RIESGOS_MEJORAS.md</code>.</p>`}
+];
+
+const GLOS=[
+['Variables: cambian con el tiempo',[
+['V','Voltaje promedio aplicado al motor (el mando)','V · 0 a 24'],
+['i','Corriente por el devanado del motor','A'],
+['ω','Velocidad angular del eje (omega)','rad/s'],
+['rpm','Revoluciones por minuto: ω·60/(2π)','1 rad/s ≈ 9.55 rpm'],
+['t','Tiempo','s'],
+['r','Referencia: velocidad que pides por consola','rad/s'],
+['e','Error de velocidad: r − ω (o r − ω medida)','rad/s'],
+['z','Integral del error, ∫e dt: memoria del PID','rad'],
+['x','Vector de estado: [ω; i]',''],
+['ẋ','Derivada de x: qué tan rápido cambia cada estado',''],
+['fem','Fuerza contraelectromotriz: Ke·ω','V'],
+['D','Ciclo útil del PWM: V / 26 V','0 a 92 %']]],
+['Parámetros del motor (fijos)',[
+['R','Resistencia del devanado (medida)','6.3 Ω'],
+['L','Inductancia del devanado (medida)','35 mH'],
+['Kt','Constante de par: N·m que da cada ampere','0.829 N·m/A'],
+['Ke','Constante de fem: volts que genera cada rad/s','0.829 V·s/rad'],
+['b','Fricción viscosa: Kt·I/ω con I = 0.69 A, ω = 23.25 rad/s','0.02465 N·m·s/rad'],
+['J','Momento de inercia: qué tanto se resiste a acelerar (de τ ≈ 6 ms)','8.0241×10⁻⁴ kg·m²'],
+['Kt = Ke','En unidades SI son el mismo número: es la misma física vista desde el par o desde el voltaje','']]],
+['Controlador (firmware)',[
+['Kp','Ganancia proporcional','0.0618 V/(rad/s)'],
+['Ki','Ganancia integral','1.372 V/rad'],
+['Kd','Ganancia derivativa','0.0081 V·s/rad'],
+['Ts','Periodo de muestreo: cada cuánto corre el PID','20 ms'],
+['τd','Constante del filtro de la derivada','80 ms'],
+['α','Peso del filtro de la derivada: Ts/(τd + Ts)','0.2'],
+['V_MAX','Tope del mando','24 V'],
+['V_FUENTE','Voltaje de la fuente del motor','26 V']]],
+['Sensor y acondicionamiento',[
+['Kg','Constante del tacómetro (estimada)','≈ 0.31 V/(rad/s)'],
+['fc','Frecuencia de corte del Sallen-Key','≈ 0.75 Hz'],
+['Q','Factor de calidad del filtro (0.707 = Butterworth)','≈ 0.707'],
+['G','Ganancia de un inversor: −Rf/Rin','−0.5 y −1'],
+['k_div','Divisor R21/(R20 + R21)','≈ 0.31'],
+['V_ZERO','Salida del acondicionador con el eje detenido','calibración'],
+['V_CAL','Salida a RPM_CAL rpm, medidas a la vez','calibración']]],
+['Matrices y álgebra',[
+['A','Matriz del sistema: cómo cada estado empuja la derivada de los demás','2×2'],
+['B','Matriz de entrada: por dónde entra V (solo por la corriente)','[0; 1/L]'],
+['C','Matriz de salida: qué se mide; [1 0] = solo ω',''],
+['K','Ganancias de realimentación de estados: V = −K·x',''],
+['Aa, Ba','Sistema aumentado: el motor más el integrador z','3×3'],
+['I','Matriz identidad (no confundir con la corriente i)',''],
+['det( )','Determinante de una matriz',''],
+['λ','Eigenvalor de una matriz = polo (lambda)','1/s'],
+['v','Eigenvector: en qué proporción se mueven ω, i y z dentro de un modo',''],
+['[B AB]','Matriz de controlabilidad: si es invertible, se pueden mover todos los polos','']]],
+['Polos y respuesta',[
+['s','Variable de Laplace: frecuencia compleja','1/s'],
+['j','Unidad imaginaria √−1. Se usa j y no i porque i ya es la corriente',''],
+['σ','Parte real del polo (sin el signo): rapidez con que se apaga un modo','1/s'],
+['ωd','Parte imaginaria del polo: frecuencia de oscilación','rad/s'],
+['ωn','Frecuencia natural: |λ|, la distancia del polo al origen','rad/s'],
+['ζ','Amortiguamiento (zeta): 0 oscila siempre, 1 no oscila','0 a 1'],
+['τ','Constante de tiempo: 1/σ; tras τ queda el 37 % del transitorio','s'],
+['t_s','Tiempo de asentamiento al 2 %: ≈ 4/σ','s'],
+['e^(λt)','Forma de cada modo: la respuesta es una suma de estos términos','']]],
+['Notación',[
+['d/dt','Derivada: qué tan rápido cambia algo',''],
+['∫ … dt','Integral: lo acumulado a lo largo del tiempo',''],
+['ẋ','x con punto: otra forma de escribir dx/dt',''],
+['[a; b]','Vector columna (a arriba, b abajo)',''],
+['±','Par conjugado: dos polos, uno con +j y otro con −j',''],
+['≈','Aproximadamente igual',''],
+['⇔','Equivale a (las dos formas dicen lo mismo)','']]]
+];
+const EQS=[
+['V = R·i + L·di/dt + Ke·ω','Kirchhoff: el voltaje aplicado se reparte entre la resistencia, la bobina y el voltaje que el propio motor genera al girar.'],
+['J·dω/dt = Kt·i − b·ω','Newton: el par de la corriente menos la fricción es lo que acelera el rotor.'],
+['ẋ = A·x + B·V','Las dos ecuaciones anteriores divididas entre J y entre L, acomodadas en matrices.'],
+['det(λ·I − A) = 0\n→ λ² + 210.7·λ + 30 000 = 0','De aquí salen los polos del motor solo: λ = −105.4 ± 137.5j.'],
+['V = Kp·e + Ki·∫e dt − Kd·dω/dt','Ley PI-D: la derivada actúa sobre la medición, no sobre el error, para evitar picos al cambiar la referencia.'],
+['K = [Kp − Kd·b/J,  Kd·Kt/J,  −Ki]','El PID escrito como realimentación de estados sobre [ω, i, z]. Con eso se calculan sus polos: −1.30, −86.2, −362.3.'],
+['z ← z + e·Ts\nd ← d + α·((ω − ω_ant)/Ts − d)','Lo que hace el código cada 20 ms: integral por rectángulos y derivada filtrada.'],
+['D = V / 26 V','Del voltaje que pide el PID al ciclo útil del PWM. El driver lo regresa a volts: 26 V × D.'],
+['fc = 1 / (2π·√(R15·R11·C1·(C2 + C3)))','Corte del Sallen-Key: 32 kΩ, 32 kΩ, 4.7 µF y 9.4 µF dan ≈ 0.75 Hz.'],
+['C_eq = J/Kt² ≈ 1168 µF,  R_eq = Kt²/b ≈ 27.9 Ω','Equivalente eléctrico: la inercia actúa como un capacitor y la fricción como una resistencia en paralelo. El motor es un RLC.'],
+['rpm = ω·60/(2π)','Conversión entre las unidades de la consola (rpm) y las del modelo (rad/s).']
+];
+function renderGlos(){const g=$('glos');let h='';
+GLOS.forEach(([t,rows])=>{h+=`<div class="gs"><h3>${t}</h3><table class="gt">`+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')+'</table></div>'});
+h+='<div class="gs"><h3>Ecuaciones, leídas en voz alta</h3>'+EQS.map(([e,l])=>`<div class="eq"><code>${e}</code><p>${l}</p></div>`).join('')+'</div>';g.innerHTML=h}
+function tab(w){$('tbT').classList.toggle('on',w==='T');$('tbG').classList.toggle('on',w==='G');$('paneT').hidden=w!=='T';$('paneG').hidden=w!=='G'}
+const CHAIN=[['c1','PID (firmware)','mando calculado',1],['c2','PWM · TIM3_CH2','ciclo útil; PC7 en alto el resto (el BJT invierte)',0],['c3','Driver · Q2 + Q1','26 V × ciclo útil = promedio al motor',0],['c4','Motor','velocidad real',0],
+['c5','Tacómetro · G1','≈ 0.31 V por rad/s (estimado)',0],['c6','Sallen-Key · U1B','filtro de 0.75 Hz: la señal llega tarde',0],['c7','Inversor · U1A','× (−0.5)',0],['c8','Inversor · U2B','× (−1)',0],
+['c9','Divisor · R20/R21','× 0.31 → PA0',0],['c10','ADC · 12 bits','0–3.3 V → 0–4095 cuentas',0],['c11','Firmware','velocidad medida (calibrada)',1]];
+function renderChain(){$('chain').innerHTML=CHAIN.map(([id,bk,d,c])=>`<div class="chr${c?' ctl':''}"><div><b>${bk}</b><span class="d">${d}</span></div><div class="val" id="${id}"></div></div>`).join('')}
+function renderSteps(){const c=$('steps');STEPS.forEach((s,k)=>{const d=document.createElement('div');d.className='step';d.id='st'+k;
+d.innerHTML=`<h3><span class="n">${k+1}</span>${s.t}</h3>${s.h}<button data-k="${k}">Ver en el diagrama</button>`;c.appendChild(d)});
+c.addEventListener('click',e=>{const bt=e.target.closest('button[data-k]');if(bt)goStep(+bt.dataset.k)})}
+function goStep(k){const s=STEPS[k];document.querySelectorAll('.step').forEach(e=>e.classList.remove('act'));$('st'+k).classList.add('act');
+document.querySelectorAll('.card').forEach(e=>e.classList.remove('hl'));const tg=$(s.tg);tg.classList.add('hl');
+setMode(s.a.m,s.a.v);if(window.innerWidth>1150)tg.scrollIntoView({behavior:'smooth',block:'nearest'})}
+
+function rows(el,defs){el.innerHTML='';defs.forEach(([id,lab,col])=>{const r=document.createElement('div');r.className='br';
+r.innerHTML=`<span>${lab}</span><div class="tk"><div class="md"></div><div class="fl" id="f${id}" style="background:${col}"></div></div><span class="vv" id="v${id}"></span>`;el.appendChild(r)})}
+rows($('bv'),[['R','R·i',CI],['L','L·di/dt',CA],['E','Ke·ω',CW],['V','= V',CG]]);
+rows($('bt'),[['K','Kt·i',CI],['B','−b·ω',CG],['J','= J·dω/dt',CW]]);
+function bar(id,v,sc,u,dp){const f=$('f'+id),q=Math.min(1,Math.abs(v)/sc)*50;f.style.width=q+'%';f.style.left=(v>=0?50:50-q)+'%';$('v'+id).textContent=fz(v,dp)+' '+u}
+
+const WNF=1/Math.sqrt(32e3*32e3*4.7e-6*9.4e-6),KG=7.2/23.25,KDIV=10/32;
+function sim(){const nat=mode==='nat',full=mode==='full',T=nat?0.12:(full?4:3),h=nat?2e-5:5e-5,n=Math.round(T/h),ev=Math.max(1,Math.round(n/900)),kc=Math.round(TS/h);
+const u=+$('sl').value,ref=u*Math.PI/30;let w=0,i=0,V=0,I=0,der=0,wp=0,th=0,y=0,yd=0;const P=[];
+for(let s=0;s<=n;s++){
+ if(nat)V=u;else if(s%kc===0){const m=full?Math.max(0,y):w;const e=ref-m,pe=(m-wp)/TS;der+=TS/(TAU+TS)*(pe-der);wp=m;
+  if(ref<=0){I=0;V=0}else{const pd=KP*e-KD*der,inc=KI*e*TS,a=pd+I;
+   if((inc>0&&a<VMAX)||(inc<0&&a>0))I+=Math.min(Math.max(inc,Math.min(0,-a)),Math.max(0,VMAX-a));
+   V=Math.min(Math.max(pd+I,0),VMAX)}}
+ const dw=(-b*w+Kt*i)/J,di=(V-R*i-Ke*w)/L;
+ if(s%ev===0)P.push({t:s*h,w,i,V,dw,di,th,y});
+ w+=h*dw;i+=h*di;if(!nat&&i<0)i=0;th+=h*w;
+ const ydd=WNF*WNF*(w-y)-Math.SQRT2*WNF*yd;y+=h*yd;yd+=h*ydd}
+let vs=5,ts=0.3;P.forEach(q=>{vs=Math.max(vs,Math.abs(R*q.i),Math.abs(L*q.di),Math.abs(Ke*q.w),q.V);ts=Math.max(ts,Math.abs(Kt*q.i),Math.abs(J*q.dw))});
+if(nat){vs=Math.max(vs,26);}
+return{P,T,nat,full,u,ref,vs:vs*1.1,ts:ts*1.1}}
+
+function ctx(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
+function drawPP(k){const{x,w,h}=ctx($('pp'));const tc=cv('--text2'),gc=cv('--border2'),mc=cv('--muted'),tx=cv('--text');
+const l=48,r=14,t=14,bt=34,W=w-l-r,H=h-t-bt,P=D.P;
+let wmax=1,imin=0,imax=0.2;P.forEach(q=>{wmax=Math.max(wmax,q.w);imin=Math.min(imin,q.i);imax=Math.max(imax,q.i)});
+if(!D.nat)wmax=Math.max(wmax,D.ref);wmax*=1.15;const sp=imax-imin;imax+=sp*0.12;imin-=sp*0.08;
+const X=v=>l+v/wmax*W,Y=v=>t+(imax-v)/(imax-imin)*H;
+x.font='12px system-ui,sans-serif';x.fillStyle=tc;x.strokeStyle=gc;x.lineWidth=0.7;
+x.beginPath();x.moveTo(l,t);x.lineTo(l,t+H);x.lineTo(l+W,t+H);x.stroke();
+if(imin<0){x.setLineDash([2,3]);x.beginPath();x.moveTo(l,Y(0));x.lineTo(l+W,Y(0));x.stroke();x.setLineDash([])}
+for(let q=0;q<=4;q++){const v=wmax*q/4;x.textAlign='center';x.fillText(v.toFixed(0),X(v),t+H+15);
+ const iv=imin+(imax-imin)*q/4;x.textAlign='right';x.fillText(fz(iv,1),l-6,Y(iv)+4)}
+x.textAlign='center';x.fillText('ω (rad/s)',l+W/2,t+H+30);x.textAlign='left';x.fillText('i (A)',l+6,t+12);
+if(D.nat){const V=D.u;x.strokeStyle=mc;x.fillStyle=mc;x.globalAlpha=0.6;
+ for(let a=0;a<=15;a++)for(let c=0;c<=10;c++){const wv=wmax*(a+0.5)/16,iv=imin+(imax-imin)*(c+0.5)/11;
+  const dw=(-b*wv+Kt*iv)/J,di=(V-R*iv-Ke*wv)/L;let px=dw*W/wmax,py=-di*H/(imax-imin);const m=Math.hypot(px,py)||1;px=px/m*10;py=py/m*10;
+  const x0=X(wv),y0=Y(iv);x.beginPath();x.moveTo(x0-px/2,y0-py/2);x.lineTo(x0+px/2,y0+py/2);x.stroke();
+  x.beginPath();x.arc(x0+px/2,y0+py/2,1.4,0,7);x.fill()}
+ x.globalAlpha=1;const we=Kt*V/(R*b+Kt*Ke),ie=b*we/Kt;x.strokeStyle=tx;x.lineWidth=1.2;x.beginPath();x.arc(X(we),Y(ie),6,0,7);x.stroke();
+ x.fillStyle=tc;x.textAlign='right';x.fillText('equilibrio',X(we)-10,Y(ie)-10)}
+else{x.strokeStyle=CG;x.setLineDash([4,4]);x.lineWidth=1;x.beginPath();x.moveTo(X(D.ref),t);x.lineTo(X(D.ref),t+H);x.stroke();x.setLineDash([]);
+ x.fillStyle=tc;x.textAlign='right';x.fillText('referencia',X(D.ref)-6,t+14)}
+x.strokeStyle=CW;x.lineWidth=2.2;x.beginPath();for(let q=0;q<=k;q++){const s=P[q];q?x.lineTo(X(s.w),Y(s.i)):x.moveTo(X(s.w),Y(s.i))}x.stroke();
+const s=P[k];x.fillStyle=CI;x.beginPath();x.arc(X(s.w),Y(s.i),5.5,0,7);x.fill()}
+function drawTP(k){const{x,w,h}=ctx($('tp'));const tc=cv('--text2'),gc=cv('--border2');
+const l=48,r=48,t=12,bt=30,W=w-l-r,H=h-t-bt,P=D.P;let wm=1,im=0.2;P.forEach(q=>{wm=Math.max(wm,q.w*30/Math.PI);im=Math.max(im,q.i)});
+if(!D.nat)wm=Math.max(wm,D.u);wm*=1.1;im*=1.1;
+x.strokeStyle=gc;x.lineWidth=0.7;x.beginPath();x.moveTo(l,t);x.lineTo(l,t+H);x.lineTo(l+W,t+H);x.lineTo(l+W,t);x.stroke();
+x.font='12px system-ui,sans-serif';x.fillStyle=CW;x.textAlign='right';x.fillText(wm.toFixed(0),l-6,t+10);x.fillText('rpm',l-6,t+H/2+4);x.fillText('0',l-6,t+H);
+x.fillStyle=CI;x.textAlign='left';x.fillText(im.toFixed(1)+' A',l+W+6,t+10);x.fillText('i',l+W+6,t+H/2+4);
+x.fillStyle=tc;x.textAlign='center';x.fillText('0',l,t+H+15);x.fillText(D.nat?'120 ms':D.T+' s',l+W,t+H+15);x.fillText('tiempo',l+W/2,t+H+26);
+const X=tt=>l+tt/D.T*W;
+x.lineWidth=2;x.strokeStyle=CW;x.beginPath();for(let q=0;q<=k;q++){const yy=t+H-(P[q].w*30/Math.PI)/wm*H;q?x.lineTo(X(P[q].t),yy):x.moveTo(X(P[q].t),yy)}x.stroke();
+x.strokeStyle=CW;x.lineWidth=1.6;x.setLineDash([5,4]);x.beginPath();for(let q=0;q<=k;q++){const yy=t+H-(Math.max(0,P[q].y)*30/Math.PI)/wm*H;q?x.lineTo(X(P[q].t),yy):x.moveTo(X(P[q].t),yy)}x.stroke();x.setLineDash([]);x.lineWidth=2;
+x.strokeStyle=CI;x.beginPath();for(let q=0;q<=k;q++){const yy=t+H-Math.max(0,P[q].i)/im*H;q?x.lineTo(X(P[q].t),yy):x.moveTo(X(P[q].t),yy)}x.stroke();
+if(!D.nat){x.strokeStyle=CG;x.setLineDash([3,3]);x.lineWidth=1;const yr=t+H-D.u/wm*H;x.beginPath();x.moveTo(l,yr);x.lineTo(l+W,yr);x.stroke();x.setLineDash([])}
+x.strokeStyle=gc;x.setLineDash([2,2]);const xc=X(P[k].t);x.beginPath();x.moveTo(xc,t);x.lineTo(xc,t+H);x.stroke();x.setLineDash([])}
+
+const fz=(v,d)=>{const t=Math.abs(v).toFixed(d);return(v<0&&+t!==0?'−':'')+t};const f1=v=>fz(v,1),f2=v=>fz(v,2);
+function show(k){lastK=k;const s=D.P[k];
+$('rot').setAttribute('transform',`rotate(${(s.th*180/Math.PI).toFixed(2)} 300 95)`);
+const ai=Math.abs(s.i);$('wr').setAttribute('stroke-width',(1.5+Math.min(3,ai)*1.1).toFixed(2));$('wr').setAttribute('stroke',ai>0.02?CI:'var(--text2)');$('ar').setAttribute('opacity',Math.min(1,ai*2).toFixed(2));
+$('tV').textContent='V = '+s.V.toFixed(1)+' V';$('tI').textContent='i = '+f2(s.i)+' A';$('tE').textContent=(Ke*s.w).toFixed(1)+' V';$('tW').textContent='ω = '+s.w.toFixed(1)+' rad/s  ('+(s.w*30/Math.PI).toFixed(0)+' rpm)';
+const tl=D.nat?(s.t*1000).toFixed(1)+' ms':s.t.toFixed(2)+' s';$('tlo').textContent=tl;
+$('tt').textContent='t = '+tl+'  ·  cámara lenta: '+(D.nat?'0.12 s':D.T+' s')+' reales en 7 s';
+const duty=s.V/26,vf=KG*Math.max(0,s.y),pa0=0.5*vf*KDIV;
+$('c1').textContent=s.V.toFixed(1)+' V';$('c2').textContent=(duty*100).toFixed(1)+' %';$('c3').textContent=(duty*26).toFixed(1)+' V';$('c4').textContent=(s.w*30/Math.PI).toFixed(0)+' rpm';$('c5').textContent=(KG*s.w).toFixed(2)+' V';$('c6').textContent=vf.toFixed(2)+' V';$('c7').textContent=fz(-0.5*vf,2)+' V';$('c8').textContent=(0.5*vf).toFixed(2)+' V';$('c9').textContent=pa0.toFixed(2)+' V';$('c10').textContent=Math.round(Math.min(3.3,pa0)/3.3*4095);$('c11').textContent=(Math.max(0,s.y)*30/Math.PI).toFixed(0)+' rpm';
+bar('R',R*s.i,D.vs,'V',1);bar('L',L*s.di,D.vs,'V',1);bar('E',Ke*s.w,D.vs,'V',1);bar('V',s.V,D.vs,'V',1);
+bar('K',Kt*s.i,D.ts,'N·m',2);bar('B',-b*s.w,D.ts,'N·m',2);bar('J',J*s.dw,D.ts,'N·m',2);
+$('mx').textContent=
+'[dω/dt]   [−30.7   1033] [ω]   [  0 ]\n'+
+'[di/dt] = [−23.7   −180]·[i] + [28.6]·V\n\n'+
+'fila 1 (Newton ÷ J):\n  dω/dt = −30.7·('+f1(s.w)+') + 1033·('+f2(s.i)+')\n        = '+f1(s.dw)+' rad/s²\n'+
+'fila 2 (Kirchhoff ÷ L):\n  di/dt = −23.7·('+f1(s.w)+') − 180·('+f2(s.i)+') + 28.6·('+s.V.toFixed(1)+')\n        = '+f1(s.di)+' A/s';
+drawPP(k);drawTP(k)}
+function idx(){return Math.max(0,Math.min(D.P.length-1,Math.round(p*(D.P.length-1))))}
+function loop(now){const dt=Math.max(0,now-last);last=now;if(playing){p=Math.max(0,Math.min(1,p+dt/ANIM));$('tl').value=Math.round(p*1000);if(p>=1){playing=false;$('bPlay').textContent='Reproducir'}}
+show(idx());raf=requestAnimationFrame(loop)}
+function run(){D=sim();p=0;playing=true;$('bPlay').textContent='Pausa';
+$('ppc').textContent=D.nat?'Cada flecha es la matriz A evaluada en ese punto: indica hacia dónde se moverá el estado (ω, i). La trayectoria morada solo sigue las flechas, y como las flechas giran, sale una espiral hacia el equilibrio.':(D.full?'El PID usa ahora la velocidad medida, que llega tarde por el filtro. Mientras va atrasada, el error parece mayor y la integral empuja más: la velocidad real llega antes que con el sensor ideal. Los dientes en la corriente son los escalones de voltaje que el PID aplica cada 20 ms.':'Con el PID el voltaje depende del estado, así que el campo de flechas cambia cada 20 ms y no se dibuja. La trayectoria ya no gira: avanza casi en línea recta hacia la referencia. Los dientes en la corriente son los escalones de voltaje que el PID aplica cada 20 ms.');
+$('pl').textContent=D.nat?'Lazo abierto: −105.4 ± 137.5j. Parte real: la energía se disipa con τ = 1/105 ≈ 9.5 ms. Parte imaginaria: la energía va y viene entre la bobina y la inercia a 137 rad/s (≈ 22 Hz). Esa combinación es la espiral del plano de fases.':(D.full?'Lazo completo (motor + filtro del tacómetro + derivada filtrada): −2.29 ± 2.77j (dominantes, ζ ≈ 0.64), −2.37, −12.2 y −105.4 ± 137.5j. Los dominantes vuelven a ser complejos: el retraso del filtro hace que la integral empuje de más. Aquí casi no hay sobrepaso, pero con más Ki o un filtro más lento aparecería oscilación. Los polos del motor casi no se mueven, porque el PID ya no ve el motor directamente: ve el filtro.':'Con el PID y un sensor ideal: −1.30, −86.2, −362.3, todos reales: ya no hay oscilación. El modo −1.30 (τ ≈ 0.77 s) es el que ves: la integral sube el voltaje poco a poco hasta que ω llega a la referencia. Los otros dos se apagan en milisegundos.');
+$('chn').textContent=D.nat?'En modo natural nadie usa la medición. Fíjate cómo la velocidad medida se queda atrás de la real: el filtro tarda ~1 s y el motor solo ~40 ms.':(D.full?'Ahora el PID usa la última fila, la velocidad medida, igual que en el banco. Las filas resaltadas son las que conecta el firmware.':'En este modo el PID usa la velocidad real (sensor ideal), así que el filtro no afecta al control. Cambia a «PID + sensor real» para que use la última fila.')}
+function setMode(m,v){mode=m;$('bN').classList.toggle('on',m==='nat');$('bP').classList.toggle('on',m==='pid');$('bF').classList.toggle('on',m==='full');const s=$('sl');
+if(m==='nat'){$('sll').textContent='Voltaje aplicado';s.max=26;s.step=1;s.value=v??26}else{$('sll').textContent='Referencia';s.max=220;s.step=5;s.value=v??150}
+lbl();run()}
+function lbl(){$('slo').textContent=mode==='nat'?$('sl').value+' V':$('sl').value+' rpm'}
+$('bN').addEventListener('click',()=>setMode('nat'));$('bP').addEventListener('click',()=>setMode('pid'));$('bF').addEventListener('click',()=>setMode('full'));
+$('tbT').addEventListener('click',()=>tab('T'));$('tbG').addEventListener('click',()=>tab('G'));
+$('bR').addEventListener('click',run);
+$('bPlay').addEventListener('click',()=>{if(p>=1){p=0}playing=!playing;$('bPlay').textContent=playing?'Pausa':'Reproducir'});
+$('sl').addEventListener('input',lbl);$('sl').addEventListener('change',run);
+$('tl').addEventListener('input',()=>{playing=false;$('bPlay').textContent='Reproducir';p=+$('tl').value/1000});
+renderSteps();renderGlos();renderChain();
+D=sim();run();last=performance.now();raf=requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Firmware builds (CMake presets) and host tests
+build/
+
+# STM32CubeIDE, if the projects are opened there
+Debug/
+Release/
+.settings/
+*.launch
+
+# Editors and OS (.vscode/settings.json holds an absolute local path)
+.vscode/
+.idea/
+.DS_Store
+*.swp

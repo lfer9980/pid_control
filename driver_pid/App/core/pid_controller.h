@@ -1,0 +1,43 @@
+/**
+ * @file    pid_controller.h
+ * @brief   PI-D speed controller: derivative on the filtered measurement,
+ *          conditional integration as anti-windup, output saturation.
+ *
+ * Units: speeds in rad/s, output in volts. Gains, Ts and limits come from
+ * app_config.h. Hardware conversions (ADC, duty cycle) live outside.
+ *
+ * Behaviour is an exact equivalent of actualizarControl() in
+ * reference/arduino/pid_motor.ino (checked by tests/test_pid.c).
+ *
+ * Context: main loop (one control tick every CONTROL_PERIOD_S).
+ * Reentrant per instance: all state is in pid_controller_t.
+ */
+#ifndef PID_CONTROLLER_H
+#define PID_CONTROLLER_H
+
+typedef struct {
+    /* State */
+    float speed_prev_rad_s;  /**< Measurement of the previous tick. */
+    float deriv_rad_s2;      /**< Filtered derivative of the measurement. */
+    float integral_v;        /**< Integral term, already in volts. */
+    /* Last outputs (kept for the status report) */
+    float error_rad_s;       /**< ref - speed. */
+    float cmd_free_v;        /**< Unsaturated command. */
+    float cmd_v;             /**< Saturated command in [0, PID_CMD_LIMIT_V]. */
+} pid_controller_t;
+
+/** Zero every field (same initial state as the original globals). */
+void pid_init(pid_controller_t *pid);
+
+/**
+ * Run one control tick.
+ * @param ref_rad_s    Reference; exactly 0 means "motor off" (integral reset, cmd 0).
+ * @param speed_rad_s  Measured speed.
+ * @return cmd_v, the saturated voltage command.
+ */
+float pid_update(pid_controller_t *pid, float ref_rad_s, float speed_rad_s);
+
+/** Clear the integral (immediate stop when the console receives 0). */
+void pid_reset_integral(pid_controller_t *pid);
+
+#endif /* PID_CONTROLLER_H */
